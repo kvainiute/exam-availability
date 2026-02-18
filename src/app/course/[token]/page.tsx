@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import HeatmapCalendar from "@/components/heatmap-calendar";
 import CourseNavbar from "@/components/course-navbar";
+import { useLocale } from "@/components/language-provider";
 
 interface HeatmapEntry {
   participantName: string;
@@ -46,6 +47,7 @@ export default function CourseOrHeatmapPage() {
   const searchParams = useSearchParams();
   const id = params.token as string;
   const queryToken = searchParams.get("token");
+  const { t } = useLocale();
 
   const [heatmapData, setHeatmapData] = useState<HeatmapData | null>(null);
   const [participantInfo, setParticipantInfo] = useState<ParticipantInfo | null>(null);
@@ -72,9 +74,9 @@ export default function CourseOrHeatmapPage() {
         return;
       }
 
-      setError("Course not found or invalid link");
+      setError("heatmap.notFound");
     } catch {
-      setError("Failed to load");
+      setError("heatmap.failedLoad");
     } finally {
       setLoading(false);
     }
@@ -113,7 +115,7 @@ export default function CourseOrHeatmapPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
   }
@@ -123,8 +125,8 @@ export default function CourseOrHeatmapPage() {
       <div className="min-h-screen flex items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>Error</CardTitle>
-            <CardDescription>{error || "Something went wrong"}</CardDescription>
+            <CardTitle>{t("common.error")}</CardTitle>
+            <CardDescription>{error ? t(error as "heatmap.notFound" | "heatmap.failedLoad") : t("common.somethingWrong")}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -152,22 +154,21 @@ export default function CourseOrHeatmapPage() {
 
         {token && participantInfo && !participantInfo.respondedAt && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-            You haven&apos;t submitted your availability yet.{" "}
+            {t("heatmap.notSubmitted")}
             <Link
               href={`/course/${token}/availability`}
               className="font-medium underline underline-offset-4"
             >
-              Fill it in now
+              {t("heatmap.fillNow")}
             </Link>
           </div>
         )}
 
         <Card>
           <CardHeader>
-            <CardTitle>Unavailability Heatmap</CardTitle>
+            <CardTitle>{t("heatmap.title")}</CardTitle>
             <CardDescription>
-              Aggregated view — darker means more people unavailable (
-              {heatmapData.totalParticipants} participants total)
+              {t("heatmap.description", { count: heatmapData.totalParticipants })}
             </CardDescription>
           </CardHeader>
           <CardContent>

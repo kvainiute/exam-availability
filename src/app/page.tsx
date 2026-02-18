@@ -19,6 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLocale } from "@/components/language-provider";
+import LanguageToggle from "@/components/language-toggle";
 
 const COMMON_TIMEZONES = [
   "Europe/Vilnius",
@@ -39,6 +41,7 @@ const COMMON_TIMEZONES = [
 
 export default function HomePage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -70,13 +73,13 @@ export default function HomePage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Something went wrong");
+        setError(data.error || t("common.somethingWrong"));
         return;
       }
 
       router.push(`/course/${data.token}/availability`);
     } catch {
-      setError("Failed to create course");
+      setError(t("common.somethingWrong"));
     } finally {
       setLoading(false);
     }
@@ -86,20 +89,23 @@ export default function HomePage() {
     <div className="min-h-screen flex items-center justify-center p-4">
       <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle className="text-2xl">Exam Availability</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-2xl">{t("home.title")}</CardTitle>
+            <LanguageToggle />
+          </div>
           <CardDescription>
-            Create a course to collect unavailability from participants.
-            Everyone marks when they <strong>cannot</strong> take exams, and a
-            shared heatmap shows the aggregate.
+            {t("home.description.part1")}
+            <strong>{t("home.description.bold")}</strong>
+            {t("home.description.part2")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Course Name</Label>
+              <Label htmlFor="name">{t("home.courseName")}</Label>
               <Input
                 id="name"
-                placeholder="e.g. CS101 — Spring 2026"
+                placeholder={t("home.courseNamePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -107,11 +113,11 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Your Email (admin)</Label>
+              <Label htmlFor="email">{t("home.email")}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@university.edu"
+                placeholder={t("home.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -120,7 +126,7 @@ export default function HomePage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="start">Semester Start</Label>
+                <Label htmlFor="start">{t("home.semesterStart")}</Label>
                 <Input
                   id="start"
                   type="date"
@@ -130,7 +136,7 @@ export default function HomePage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="end">Semester End</Label>
+                <Label htmlFor="end">{t("home.semesterEnd")}</Label>
                 <Input
                   id="end"
                   type="date"
@@ -142,7 +148,7 @@ export default function HomePage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="tz">Reference Timezone</Label>
+              <Label htmlFor="tz">{t("home.timezone")}</Label>
               <Select
                 value={referenceTimezone}
                 onValueChange={setReferenceTimezone}
@@ -165,7 +171,7 @@ export default function HomePage() {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Creating…" : "Create Course"}
+              {loading ? t("home.creating") : t("home.createCourse")}
             </Button>
           </form>
         </CardContent>

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/language-provider";
+import LanguageToggle from "@/components/language-toggle";
 
 interface CourseNavbarProps {
   courseName: string;
@@ -21,25 +23,27 @@ export default function CourseNavbar({
   activePage,
   email,
 }: CourseNavbarProps) {
+  const { t } = useLocale();
+
   useEffect(() => {
-    document.title = `${courseName} | Exam Availability`;
-  }, [courseName]);
+    document.title = `${courseName} | ${t("home.title")}`;
+  }, [courseName, t]);
 
   const links: { label: string; href: string; key: string; show: boolean }[] = [
     {
-      label: "Heatmap",
+      label: t("nav.heatmap"),
       href: `/course/${courseId}`,
       key: "heatmap",
       show: true,
     },
     {
-      label: "My Availability",
+      label: t("nav.availability"),
       href: token ? `/course/${token}/availability` : "",
       key: "availability",
       show: !!token,
     },
     {
-      label: "Participants",
+      label: t("nav.participants"),
       href: token ? `/course/${token}/participants` : "",
       key: "participants",
       show: !!token && !!isAdmin,
@@ -72,6 +76,7 @@ export default function CourseNavbar({
                 {link.label}
               </Link>
             ))}
+          <LanguageToggle />
         </div>
       </div>
     </nav>

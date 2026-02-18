@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/table";
 import { format } from "date-fns";
 import CourseNavbar from "@/components/course-navbar";
+import { useLocale } from "@/components/language-provider";
+import { getDateFnsLocale } from "@/lib/i18n";
 
 interface CourseInfo {
   course: {
@@ -68,6 +70,8 @@ interface ParticipantResponse {
 export default function ParticipantsPage() {
   const params = useParams();
   const token = params.token as string;
+  const { t, locale } = useLocale();
+  const dateFnsLocale = getDateFnsLocale(locale);
 
   const [courseInfo, setCourseInfo] = useState<CourseInfo | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -92,7 +96,7 @@ export default function ParticipantsPage() {
       ]);
 
       if (!courseRes.ok) {
-        setError("Course not found or invalid link");
+        setError("avail.notFound");
         return;
       }
 
@@ -103,7 +107,7 @@ export default function ParticipantsPage() {
       localStorage.setItem(`token:${courseData.course.id}`, token);
 
       if (courseData.participant.role !== "admin") {
-        setError("Only admins can view this page");
+        setError("participants.adminOnly");
         return;
       }
 
@@ -116,7 +120,7 @@ export default function ParticipantsPage() {
         setResponses(rData.responses);
       }
     } catch {
-      setError("Failed to load data");
+      setError("participants.failedLoad");
     } finally {
       setLoading(false);
     }
@@ -136,7 +140,7 @@ export default function ParticipantsPage() {
       .filter((e) => e.length > 0);
 
     if (emailList.length === 0) {
-      setAddResult("Enter at least one email");
+      setAddResult(t("participants.enterEmail"));
       setAddingParticipants(false);
       return;
     }
@@ -145,12 +149,12 @@ export default function ParticipantsPage() {
       const res = await fetch(`/api/course/${token}/participants`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emails: emailList }),
+        body: JSON.stringify({ emails: emailList, locale }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setAddResult(data.error || "Failed to add participants");
+        setAddResult(data.error || t("participants.failedAdd"));
         return;
       }
 
@@ -161,13 +165,13 @@ export default function ParticipantsPage() {
         (r: { status: string }) => r.status === "already_exists"
       ).length;
 
-      let msg = `${invited} invited`;
-      if (existing > 0) msg += `, ${existing} already existed`;
+      let msg = t("participants.invited", { count: invited });
+      if (existing > 0) msg += `, ${t("participants.alreadyExisted", { count: existing })}`;
       setAddResult(msg);
       setEmails("");
       fetchData();
     } catch {
-      setAddResult("Failed to add participants");
+      setAddResult(t("participants.failedAdd"));
     } finally {
       setAddingParticipants(false);
     }
@@ -200,7 +204,7 @@ export default function ParticipantsPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
   }
@@ -210,8 +214,8 @@ export default function ParticipantsPage() {
       <div className="min-h-screen flex items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>Error</CardTitle>
-            <CardDescription>{error || "Something went wrong"}</CardDescription>
+            <CardTitle>{t("common.error")}</CardTitle>
+            <CardDescription>{error ? t(error as "avail.notFound" | "participants.adminOnly" | "participants.failedLoad") : t("common.somethingWrong")}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -235,17 +239,16 @@ export default function ParticipantsPage() {
         {/* Add Participants */}
         <Card>
           <CardHeader>
-            <CardTitle>Add Participants</CardTitle>
+            <CardTitle>{t("participants.addTitle")}</CardTitle>
             <CardDescription>
-              Enter emails separated by commas or new lines. Each will receive an
-              email with their unique link.
+              {t("participants.addDescription")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <Textarea
               value={emails}
               onChange={(e) => setEmails(e.target.value)}
-              placeholder={"student1@uni.edu\nstudent2@uni.edu"}
+              placeholder={t("participants.placeholder")}
               rows={4}
             />
             <div className="flex items-center gap-3">
@@ -253,7 +256,7 @@ export default function ParticipantsPage() {
                 onClick={handleAddParticipants}
                 disabled={addingParticipants}
               >
-                {addingParticipants ? "Adding…" : "Add & Send Invites"}
+                {addingParticipants ? t("participants.adding") : t("participants.addAndSend")}
               </Button>
               {addResult && (
                 <p className="text-sm text-muted-foreground">{addResult}</p>
@@ -265,10 +268,9 @@ export default function ParticipantsPage() {
         {/* Participants & Responses */}
         <Card>
           <CardHeader>
-            <CardTitle>Participants</CardTitle>
+            <CardTitle>{t("participants.title")}</CardTitle>
             <CardDescription>
-              {participants.length} total · {responded} responded · {pending}{" "}
-              pending — click a row to see their unavailability
+              {t("participants.summary", { total: participants.length, responded, pending })}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -292,16 +294,17 @@ export default function ParticipantsPage() {
                       <Badge
                         variant={p.role === "admin" ? "default" : "secondary"}
                       >
-                        {p.role}
+                        {p.role === "admin" ? t("avail.admin") : t("avail.member")}
                       </Badge>
                       {p.respondedAt ? (
                         <Badge variant="outline" className="text-green-600">
-                          {entries.length}{" "}
-                          {entries.length === 1 ? "entry" : "entries"}
+                          {entries.length === 1
+                            ? t("participants.entry", { count: entries.length })
+                            : t("participants.entries", { count: entries.length })}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="text-amber-600">
-                          Pending
+                          {t("participants.pending")}
                         </Badge>
                       )}
                       <span className="ml-auto text-muted-foreground">
@@ -321,7 +324,7 @@ export default function ParticipantsPage() {
                               copyLink(p.token);
                             }}
                           >
-                            {copied === p.token ? "Copied!" : "Copy Heatmap Link"}
+                            {copied === p.token ? t("participants.copied") : t("participants.copyLink")}
                           </Button>
                           {p.role !== "admin" && (
                             <Button
@@ -333,7 +336,7 @@ export default function ParticipantsPage() {
                                 promoteToAdmin(p.id);
                               }}
                             >
-                              {promotingId === p.id ? "…" : "Make Admin"}
+                              {promotingId === p.id ? "…" : t("participants.makeAdmin")}
                             </Button>
                           )}
                         </div>
@@ -342,17 +345,17 @@ export default function ParticipantsPage() {
                         {entries.length === 0 ? (
                           <p className="text-sm text-muted-foreground">
                             {p.respondedAt
-                              ? "Available for all dates"
-                              : "Has not responded yet"}
+                              ? t("participants.availableAll")
+                              : t("participants.notResponded")}
                           </p>
                         ) : (
                           <Table>
                             <TableHeader>
                               <TableRow>
-                                <TableHead>Start</TableHead>
-                                <TableHead>End</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Note</TableHead>
+                                <TableHead>{t("participants.start")}</TableHead>
+                                <TableHead>{t("participants.end")}</TableHead>
+                                <TableHead>{t("avail.type")}</TableHead>
+                                <TableHead>{t("avail.note")}</TableHead>
                               </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -361,13 +364,15 @@ export default function ParticipantsPage() {
                                   <TableCell>
                                     {format(
                                       new Date(e.startDate),
-                                      "MMM d, yyyy HH:mm"
+                                      "PPP HH:mm",
+                                      { locale: dateFnsLocale }
                                     )}
                                   </TableCell>
                                   <TableCell>
                                     {format(
                                       new Date(e.endDate),
-                                      "MMM d, yyyy HH:mm"
+                                      "PPP HH:mm",
+                                      { locale: dateFnsLocale }
                                     )}
                                   </TableCell>
                                   <TableCell>
@@ -378,7 +383,7 @@ export default function ParticipantsPage() {
                                           : "secondary"
                                       }
                                     >
-                                      {e.severity}
+                                      {e.severity === "hard" ? t("avail.severityHard") : t("avail.severitySoft")}
                                     </Badge>
                                   </TableCell>
                                   <TableCell>{e.note || "—"}</TableCell>

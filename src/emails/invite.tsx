@@ -11,50 +11,56 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import type { Locale } from "@/lib/i18n";
+import { getEmailT } from "@/emails/translations";
 
 interface InviteEmailProps {
   courseName?: string;
   link?: string;
+  locale?: Locale;
 }
 
 InviteEmail.PreviewProps = {
   courseName: "Advanced Algorithms CS401",
   link: "http://localhost:3000/course/course123?token=abc123",
+  locale: "en",
 } satisfies InviteEmailProps;
 
 export default function InviteEmail({
   courseName = "Advanced Algorithms CS401",
   link = "http://localhost:3000/course/course123?token=abc123",
+  locale = "en",
 }: InviteEmailProps) {
+  const t = getEmailT(locale);
+
   return (
-    <Html>
+    <Html lang={locale}>
       <Head />
-      <Preview>You&apos;ve been added to &quot;{courseName}&quot; — mark your exam availability</Preview>
+      <Preview>{t("preview", { courseName })}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={header}>
-            <Text style={logo}>Exam Availability</Text>
+            <Text style={logo}>{t("logo")}</Text>
           </Section>
 
           <Section style={content}>
             <Heading style={heading}>
-              You&apos;ve been added to &quot;{courseName}&quot;
+              {t("heading", { courseName })}
             </Heading>
 
-            <Text style={paragraph}>
-              Your instructor needs to know when you&apos;re <strong>unavailable</strong> for
-              exams. Please take a moment to mark the dates and times that don&apos;t
-              work for you.
-            </Text>
+            <Text
+              style={paragraph}
+              dangerouslySetInnerHTML={{ __html: t("body") }}
+            />
 
             <Section style={buttonSection}>
               <Button style={button} href={link}>
-                Mark Your Availability
+                {t("button")}
               </Button>
             </Section>
 
             <Text style={paragraph}>
-              Or copy and paste this link into your browser:
+              {t("linkHint")}
             </Text>
             <Text style={linkText}>
               <Link href={link} style={linkStyle}>
@@ -67,10 +73,10 @@ export default function InviteEmail({
 
           <Section style={footer}>
             <Text style={footerText}>
-              This link is unique to you — do not share it with others.
+              {t("uniqueWarning")}
             </Text>
             <Text style={footerMuted}>
-              If you didn&apos;t expect this email, you can safely ignore it.
+              {t("ignoreHint")}
             </Text>
           </Section>
         </Container>

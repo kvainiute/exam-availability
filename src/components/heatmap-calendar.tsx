@@ -24,6 +24,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import type { DayHeatmap } from "@/lib/heatmap";
+import { useLocale } from "@/components/language-provider";
+import { getDateFnsLocale } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n";
 
 export interface HeatmapEntry {
   participantName: string;
@@ -97,7 +100,11 @@ function entryOverlapsDay(entry: HeatmapEntry, dayKey: string): boolean {
 }
 
 /** Format an entry's time range for display relative to a specific day. */
-function formatEntryTime(entry: HeatmapEntry, dayKey: string): string {
+function formatEntryTime(
+  entry: HeatmapEntry,
+  dayKey: string,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string
+): string {
   const entryStart = new Date(entry.startDate);
   const entryEnd = new Date(entry.endDate);
 
@@ -110,8 +117,8 @@ function formatEntryTime(entry: HeatmapEntry, dayKey: string): string {
   if (isFullDay) {
     const startKey = entryStart.toISOString().split("T")[0];
     const endKey = entryEnd.toISOString().split("T")[0];
-    if (startKey === endKey) return "All day";
-    return `All day (${startKey} – ${endKey})`;
+    if (startKey === endKey) return t("heatmap.allDay");
+    return t("heatmap.allDayRange", { start: startKey, end: endKey });
   }
 
   // Show the time portion relevant to this day
@@ -141,6 +148,8 @@ export default function HeatmapCalendar({
   isAdmin,
 }: HeatmapCalendarProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const { t, locale } = useLocale();
+  const dateFnsLocale = getDateFnsLocale(locale);
 
   const months = useMemo(() => {
     const start = startOfDay(new Date(dateRangeStart));
@@ -158,7 +167,15 @@ export default function HeatmapCalendar({
   const rangeStart = startOfDay(new Date(dateRangeStart));
   const rangeEnd = startOfDay(new Date(dateRangeEnd));
 
-  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dayNameKeys: TranslationKey[] = [
+    "heatmap.dayMon",
+    "heatmap.dayTue",
+    "heatmap.dayWed",
+    "heatmap.dayThu",
+    "heatmap.dayFri",
+    "heatmap.daySat",
+    "heatmap.daySun",
+  ];
 
   const canClick = isAdmin && entries;
 
@@ -179,16 +196,16 @@ export default function HeatmapCalendar({
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
           <div className="flex items-center gap-1.5">
-            <span>Less</span>
+            <span>{t("heatmap.less")}</span>
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[0] }} />
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[1] }} />
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[2] }} />
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[3] }} />
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[4] }} />
             <div className="w-4 h-4 rounded border" style={{ background: HOUR_COLORS[5] }} />
-            <span>More</span>
+            <span>{t("heatmap.more")}</span>
           </div>
-          <span className="text-muted-foreground">Each cell shows 24h top-to-bottom</span>
+          <span className="text-muted-foreground">{t("heatmap.cellHint")}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -206,15 +223,15 @@ export default function HeatmapCalendar({
             return (
               <div key={month.toISOString()} className="space-y-2">
                 <h3 className="font-semibold text-sm">
-                  {format(month, "MMMM yyyy")}
+                  {format(month, "LLLL yyyy", { locale: dateFnsLocale })}
                 </h3>
                 <div className="grid grid-cols-7 gap-1">
-                  {dayNames.map((d) => (
+                  {dayNameKeys.map((key) => (
                     <div
-                      key={d}
+                      key={key}
                       className="text-center text-[10px] text-muted-foreground font-medium"
                     >
-                      {d}
+                      {t(key)}
                     </div>
                   ))}
                   {/* Empty cells for offset */}
@@ -271,30 +288,30 @@ export default function HeatmapCalendar({
                         <TooltipTrigger asChild>{cell}</TooltipTrigger>
                         <TooltipContent>
                           <p className="font-medium">
-                            {format(day, "MMM d, yyyy")}
+                            {format(day, "PPP", { locale: dateFnsLocale })}
                           </p>
                           {d && d.people > 0 ? (
                             <>
                               <p>
-                                {d.people} of {totalParticipants} unavailable
+                                {t("heatmap.unavailable", { people: d.people, total: totalParticipants })}
                                 {d.total < d.people && (
                                   <span className="text-muted-foreground">
                                     {" "}
-                                    ({d.people - Math.floor(d.total)} partial)
+                                    ({t("heatmap.partial", { count: d.people - Math.floor(d.total) })})
                                   </span>
                                 )}
                               </p>
                               {(d.hardPeople > 0 || d.softPeople > 0) && (
                                 <p className="text-xs text-muted-foreground">
-                                  {d.hardPeople > 0 && `${d.hardPeople} hard`}
+                                  {d.hardPeople > 0 && t("heatmap.hard", { count: d.hardPeople })}
                                   {d.hardPeople > 0 && d.softPeople > 0 && ", "}
-                                  {d.softPeople > 0 && `${d.softPeople} soft`}
+                                  {d.softPeople > 0 && t("heatmap.soft", { count: d.softPeople })}
                                 </p>
                               )}
                             </>
                           ) : (
                             <p>
-                              0 of {totalParticipants} unavailable
+                              {t("heatmap.noneUnavailable", { total: totalParticipants })}
                             </p>
                           )}
                         </TooltipContent>
@@ -321,7 +338,8 @@ export default function HeatmapCalendar({
               {selectedDay &&
                 format(
                   new Date(selectedDay + "T00:00:00Z"),
-                  "EEEE, MMM d, yyyy"
+                  "EEEE, PPP",
+                  { locale: dateFnsLocale }
                 )}
             </DialogTitle>
           </DialogHeader>
@@ -333,16 +351,16 @@ export default function HeatmapCalendar({
                 {/* Summary */}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>
-                    {d ? d.people : 0} of {totalParticipants} unavailable
+                    {t("heatmap.unavailable", { people: d ? d.people : 0, total: totalParticipants })}
                   </span>
                   {d && d.hardPeople > 0 && (
                     <Badge variant="destructive" className="text-xs">
-                      {d.hardPeople} hard
+                      {t("heatmap.hard", { count: d.hardPeople })}
                     </Badge>
                   )}
                   {d && d.softPeople > 0 && (
                     <Badge variant="secondary" className="text-xs">
-                      {d.softPeople} soft
+                      {t("heatmap.soft", { count: d.softPeople })}
                     </Badge>
                   )}
                 </div>
@@ -351,7 +369,7 @@ export default function HeatmapCalendar({
 
                 {dayEntries.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-2">
-                    No unavailabilities on this day.
+                    {t("heatmap.noUnavailabilities")}
                   </p>
                 ) : (
                   <div className="space-y-3 max-h-[400px] overflow-y-auto">
@@ -372,7 +390,7 @@ export default function HeatmapCalendar({
                             {entry.participantName}
                           </p>
                           <p className="text-muted-foreground text-xs">
-                            {formatEntryTime(entry, selectedDay)}
+                            {formatEntryTime(entry, selectedDay, t)}
                           </p>
                           {entry.note && (
                             <p className="text-muted-foreground text-xs mt-0.5 truncate">

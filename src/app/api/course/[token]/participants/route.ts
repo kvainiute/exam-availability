@@ -49,6 +49,7 @@ export async function GET(
 
 const addParticipantsSchema = z.object({
   emails: z.array(z.string().email()).min(1, "At least one email is required"),
+  locale: z.enum(["en", "lt"]).optional(),
 });
 
 export async function POST(
@@ -71,7 +72,7 @@ export async function POST(
       );
     }
 
-    const { emails } = parsed.data;
+    const { emails, locale } = parsed.data;
     const results: { email: string; status: string; token?: string }[] = [];
 
     for (const email of emails) {
@@ -94,7 +95,7 @@ export async function POST(
       });
 
       // Send invite email
-      await sendInviteEmail(email, admin.course.name, admin.courseId, participant.token);
+      await sendInviteEmail(email, admin.course.name, admin.courseId, participant.token, locale);
 
       results.push({
         email,

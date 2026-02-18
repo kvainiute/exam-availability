@@ -46,6 +46,9 @@ import {
 } from "@/components/ui/table";
 import CourseNavbar from "@/components/course-navbar";
 import { CalendarIcon } from "lucide-react";
+import { useLocale } from "@/components/language-provider";
+import { getDateFnsLocale } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n";
 
 // --- Types ---
 
@@ -125,12 +128,6 @@ function minutesToTime(minutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-function formatDateStr(dateStr: string): string {
-  if (!dateStr) return "";
-  const d = parse(dateStr, "yyyy-MM-dd", new Date());
-  return format(d, "MMM d, yyyy");
-}
-
 // --- DatePickerButton ---
 
 function DatePickerButton({
@@ -138,14 +135,18 @@ function DatePickerButton({
   onChange,
   minDate,
   maxDate,
+  placeholder,
 }: {
   value: string;
   onChange: (dateStr: string) => void;
   minDate?: string;
   maxDate?: string;
+  placeholder: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined;
+  const { locale } = useLocale();
+  const dateFnsLocale = getDateFnsLocale(locale);
 
   const disabled = (date: Date) => {
     if (minDate) {
@@ -170,7 +171,7 @@ function DatePickerButton({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? formatDateStr(value) : "Pick a date"}
+          {value ? format(parse(value, "yyyy-MM-dd", new Date()), "PPP", { locale: dateFnsLocale }) : placeholder}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -197,6 +198,8 @@ function DatePickerButton({
 export default function CoursePage() {
   const params = useParams();
   const token = params.token as string;
+  const { t, locale } = useLocale();
+  const dateFnsLocale = getDateFnsLocale(locale);
 
   const [data, setData] = useState<CourseData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -213,7 +216,7 @@ export default function CoursePage() {
     try {
       const res = await fetch(`/api/course/${token}`);
       if (!res.ok) {
-        setError("Course not found or invalid link");
+        setError("avail.notFound");
         return;
       }
       const courseData: CourseData = await res.json();
@@ -248,7 +251,7 @@ export default function CoursePage() {
       });
       setEntries(existing);
     } catch {
-      setError("Failed to load course data");
+      setError("avail.failedLoad");
     } finally {
       setLoading(false);
     }
@@ -414,14 +417,14 @@ export default function CoursePage() {
 
       if (!res.ok) {
         const d = await res.json();
-        setSaveMessage(d.error || "Failed to save");
+        setSaveMessage(d.error || t("avail.failedSave"));
         return;
       }
 
-      setSaveMessage("Saved successfully!");
+      setSaveMessage(t("avail.savedSuccess"));
       fetchData();
     } catch {
-      setSaveMessage("Failed to save");
+      setSaveMessage(t("avail.failedSave"));
     } finally {
       setSaving(false);
     }
@@ -453,7 +456,7 @@ export default function CoursePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading…</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
   }
@@ -463,8 +466,8 @@ export default function CoursePage() {
       <div className="min-h-screen flex items-center justify-center">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>Error</CardTitle>
-            <CardDescription>{error || "Something went wrong"}</CardDescription>
+            <CardTitle>{t("common.error")}</CardTitle>
+            <CardDescription>{error ? t(error as "avail.notFound" | "avail.failedLoad") : t("common.somethingWrong")}</CardDescription>
           </CardHeader>
         </Card>
       </div>
@@ -472,11 +475,20 @@ export default function CoursePage() {
   }
 
   const isAdmin = data.participant.role === "admin";
-  const courseEndFormatted = formatDateStr(data.course.dateRangeEnd.split("T")[0]);
-  const courseStartDate = data.course.dateRangeStart.split("T")[0];
   const courseEndDate = data.course.dateRangeEnd.split("T")[0];
+  const courseStartDate = data.course.dateRangeStart.split("T")[0];
 
-  const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const courseEndFormatted = format(parse(courseEndDate, "yyyy-MM-dd", new Date()), "PPP", { locale: dateFnsLocale });
+
+  const WEEKDAY_LABELS: TranslationKey[] = [
+    "avail.weekdaySu",
+    "avail.weekdayMo",
+    "avail.weekdayTu",
+    "avail.weekdayWe",
+    "avail.weekdayTh",
+    "avail.weekdayFr",
+    "avail.weekdaySa",
+  ];
 
   return (
     <div className="min-h-screen">
@@ -491,12 +503,12 @@ export default function CoursePage() {
       <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
         <div className="flex items-center gap-2">
           <Badge variant={isAdmin ? "default" : "secondary"}>
-            {isAdmin ? "Admin" : "Member"}
+            {isAdmin ? t("avail.admin") : t("avail.member")}
           </Badge>
           <Badge variant="outline">{data.participant.email}</Badge>
           {data.participant.respondedAt && (
             <Badge variant="outline" className="text-green-600">
-              Responded
+              {t("avail.responded")}
             </Badge>
           )}
         </div>
@@ -505,14 +517,16 @@ export default function CoursePage() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4">
               <div className="space-y-1.5">
-                <CardTitle>Your Unavailability</CardTitle>
+                <CardTitle>{t("avail.yourUnavailability")}</CardTitle>
                 <CardDescription>
-                  Mark dates when you <strong>cannot</strong> take exams.
+                  {t("avail.markDates.part1")}
+                  <strong>{t("avail.markDates.bold")}</strong>
+                  {t("avail.markDates.part2")}
                 </CardDescription>
               </div>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
-                  Add Unavailable Period
+                  {t("avail.addPeriod")}
                 </Button>
               </DialogTrigger>
             </CardHeader>
@@ -521,10 +535,10 @@ export default function CoursePage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Dates</TableHead>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Note</TableHead>
+                      <TableHead>{t("avail.dates")}</TableHead>
+                      <TableHead>{t("avail.time")}</TableHead>
+                      <TableHead>{t("avail.type")}</TableHead>
+                      <TableHead>{t("avail.note")}</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -538,7 +552,7 @@ export default function CoursePage() {
                         </TableCell>
                         <TableCell>
                           {entry.isFullDay
-                            ? "Full day"
+                            ? t("avail.fullDay")
                             : `${entry.startTime} – ${entry.endTime}`}
                         </TableCell>
                         <TableCell>
@@ -549,7 +563,7 @@ export default function CoursePage() {
                                 : "secondary"
                             }
                           >
-                            {entry.severity}
+                            {entry.severity === "hard" ? t("avail.severityHard") : t("avail.severitySoft")}
                           </Badge>
                         </TableCell>
                         <TableCell className="max-w-[200px] truncate">
@@ -562,7 +576,7 @@ export default function CoursePage() {
                             onClick={() => removeEntry(i)}
                             disabled={saving}
                           >
-                            Remove
+                            {t("avail.remove")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -577,20 +591,20 @@ export default function CoursePage() {
                       checked={noUnavailabilities}
                       onChange={(e) => setNoUnavailabilities(e.target.checked)}
                     />
-                    I have no unavailabilities to declare — I am available for all dates
+                    {t("avail.noUnavailCheckbox")}
                   </label>
                   <Button
                     onClick={() => saveEntriesList([])}
                     disabled={saving || !noUnavailabilities}
                   >
-                    {saving ? "Saving…" : "Confirm Availability"}
+                    {saving ? t("avail.saving") : t("avail.confirmAvailability")}
                   </Button>
                 </>
               )}
 
               {saveMessage && (
                 <p
-                  className={`text-sm ${saveMessage.includes("success") ? "text-green-600" : "text-destructive"}`}
+                  className={`text-sm ${saveMessage === t("avail.savedSuccess") ? "text-green-600" : "text-destructive"}`}
                 >
                   {saveMessage}
                 </p>
@@ -601,13 +615,13 @@ export default function CoursePage() {
           {/* --- macOS Calendar-style Dialog --- */}
           <DialogContent className="sm:max-w-[420px] p-0">
             <DialogHeader className="px-6 pt-6 pb-0">
-              <DialogTitle>Add Unavailable Period</DialogTitle>
+              <DialogTitle>{t("avail.dialogTitle")}</DialogTitle>
             </DialogHeader>
 
             <div className="px-6 pb-6">
               {/* All-day row */}
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm font-medium">All-day</span>
+                <span className="text-sm font-medium">{t("avail.allDay")}</span>
                 <Switch
                   checked={draft.isFullDay}
                   onCheckedChange={handleAllDayToggle}
@@ -617,13 +631,14 @@ export default function CoursePage() {
 
               {/* Starts row */}
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">Starts<span className="text-destructive"> *</span></span>
+                <span className="text-sm text-muted-foreground w-16">{t("avail.starts")}<span className="text-destructive"> *</span></span>
                 <div className="flex items-center gap-2">
                   <DatePickerButton
                     value={draft.startDate}
                     onChange={handleStartDateChange}
                     minDate={courseStartDate}
                     maxDate={courseEndDate}
+                    placeholder={t("avail.pickDate")}
                   />
                   {!draft.isFullDay && (
                     <Input
@@ -639,13 +654,14 @@ export default function CoursePage() {
 
               {/* Ends row */}
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">Ends<span className="text-destructive"> *</span></span>
+                <span className="text-sm text-muted-foreground w-16">{t("avail.ends")}<span className="text-destructive"> *</span></span>
                 <div className="flex items-center gap-2">
                   <DatePickerButton
                     value={draft.endDate}
                     onChange={handleEndDateChange}
                     minDate={draft.startDate || courseStartDate}
                     maxDate={courseEndDate}
+                    placeholder={t("avail.pickDate")}
                   />
                   {!draft.isFullDay && (
                     <Input
@@ -661,7 +677,7 @@ export default function CoursePage() {
 
               {/* Repeat row */}
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">Repeat</span>
+                <span className="text-sm text-muted-foreground w-16">{t("avail.repeat")}</span>
                 <Select
                   value={draft.repeat}
                   onValueChange={(v) =>
@@ -672,11 +688,11 @@ export default function CoursePage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    <SelectItem value="every-day">Every Day</SelectItem>
-                    <SelectItem value="every-week">Every Week</SelectItem>
-                    <SelectItem value="every-month">Every Month</SelectItem>
-                    <SelectItem value="custom">Custom…</SelectItem>
+                    <SelectItem value="none">{t("avail.repeatNone")}</SelectItem>
+                    <SelectItem value="every-day">{t("avail.repeatEveryDay")}</SelectItem>
+                    <SelectItem value="every-week">{t("avail.repeatEveryWeek")}</SelectItem>
+                    <SelectItem value="every-month">{t("avail.repeatEveryMonth")}</SelectItem>
+                    <SelectItem value="custom">{t("avail.repeatCustom")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -685,7 +701,7 @@ export default function CoursePage() {
               {draft.repeat === "custom" && (
                 <div className="pb-3 space-y-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Every</span>
+                    <span className="text-sm text-muted-foreground">{t("avail.every")}</span>
                     <Input
                       type="number"
                       min={1}
@@ -719,13 +735,13 @@ export default function CoursePage() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="day">
-                          {draft.customRepeat.frequency === 1 ? "day" : "days"}
+                          {draft.customRepeat.frequency === 1 ? t("avail.unitDay") : t("avail.unitDays")}
                         </SelectItem>
                         <SelectItem value="week">
-                          {draft.customRepeat.frequency === 1 ? "week" : "weeks"}
+                          {draft.customRepeat.frequency === 1 ? t("avail.unitWeek") : t("avail.unitWeeks")}
                         </SelectItem>
                         <SelectItem value="month">
-                          {draft.customRepeat.frequency === 1 ? "month" : "months"}
+                          {draft.customRepeat.frequency === 1 ? t("avail.unitMonth") : t("avail.unitMonths")}
                         </SelectItem>
                       </SelectContent>
                     </Select>
@@ -733,9 +749,9 @@ export default function CoursePage() {
 
                   {draft.customRepeat.unit === "week" && (
                     <div className="space-y-1.5">
-                      <span className="text-sm text-muted-foreground">On</span>
+                      <span className="text-sm text-muted-foreground">{t("avail.on")}</span>
                       <div className="flex gap-1">
-                        {WEEKDAY_LABELS.map((label, idx) => {
+                        {WEEKDAY_LABELS.map((labelKey, idx) => {
                           const active = draft.customRepeat.weekdays.includes(idx);
                           return (
                             <Button
@@ -756,7 +772,7 @@ export default function CoursePage() {
                                 })
                               }
                             >
-                              {label}
+                              {t(labelKey)}
                             </Button>
                           );
                         })}
@@ -769,7 +785,7 @@ export default function CoursePage() {
               {/* Repeat "until" info */}
               {draft.repeat !== "none" && (
                 <p className="text-xs text-muted-foreground pb-1">
-                  Until {courseEndFormatted}
+                  {t("avail.until", { date: courseEndFormatted })}
                 </p>
               )}
 
@@ -778,7 +794,7 @@ export default function CoursePage() {
               {/* Type row */}
               <div className="py-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground w-16">Type<span className="text-destructive"> *</span></span>
+                  <span className="text-sm text-muted-foreground w-16">{t("avail.type")}<span className="text-destructive"> *</span></span>
                   <Select
                     value={draft.severity}
                     onValueChange={(v) =>
@@ -792,29 +808,29 @@ export default function CoursePage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="hard">Hard</SelectItem>
-                      <SelectItem value="soft">Soft</SelectItem>
+                      <SelectItem value="hard">{t("avail.severityHard")}</SelectItem>
+                      <SelectItem value="soft">{t("avail.severitySoft")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {draft.severity === "hard"
-                    ? "Hard — absolutely cannot attend, exam must not be scheduled here"
-                    : "Soft — prefer not to, but could attend if no other option"}
+                    ? t("avail.severityHardDesc")
+                    : t("avail.severitySoftDesc")}
                 </p>
               </div>
               <Separator />
 
               {/* Note row */}
               <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">Note</span>
+                <span className="text-sm text-muted-foreground w-16">{t("avail.note")}</span>
                 <Input
                   className="flex-1 ml-2"
                   value={draft.note}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, note: e.target.value }))
                   }
-                  placeholder="e.g. Family vacation"
+                  placeholder={t("avail.notePlaceholder")}
                 />
               </div>
 
@@ -824,7 +840,7 @@ export default function CoursePage() {
                 disabled={!draft.startDate}
                 className="w-full mt-3"
               >
-                Add Entry
+                {t("avail.addEntry")}
               </Button>
             </div>
           </DialogContent>

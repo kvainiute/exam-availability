@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import HeatmapCalendar from "@/components/heatmap-calendar";
 import CourseNavbar from "@/components/course-navbar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/components/language-provider";
 
 interface HeatmapEntry {
@@ -116,8 +117,28 @@ export default function CourseOrHeatmapPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">{t("common.loading")}</p>
+      <div className="min-h-screen">
+        <div className="border-b bg-background sticky top-0 z-10">
+          <div className="max-w-6xl mx-auto px-4 md:px-8 flex items-center gap-6 h-14">
+            <Skeleton className="h-5 w-40" />
+            <div className="ml-auto flex items-center gap-1">
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
+          <Skeleton className="h-5 w-64" />
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-56" />
+              <Skeleton className="h-4 w-80 mt-1" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-64 w-full rounded-md" />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }

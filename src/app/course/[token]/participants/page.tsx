@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { format } from "date-fns";
 import CourseNavbar from "@/components/course-navbar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/components/language-provider";
 import { getDateFnsLocale } from "@/lib/i18n";
 
@@ -233,8 +234,40 @@ export default function ParticipantsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">{t("common.loading")}</p>
+      <div className="min-h-screen">
+        <div className="border-b bg-background sticky top-0 z-10">
+          <div className="max-w-6xl mx-auto px-4 md:px-8 flex items-center gap-6 h-14">
+            <Skeleton className="h-5 w-40" />
+            <div className="ml-auto flex items-center gap-1">
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-4 w-72 mt-1" />
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Skeleton className="h-24 w-full rounded-md" />
+              <Skeleton className="h-10 w-40 rounded-md" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-4 w-80 mt-1" />
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-lg" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }

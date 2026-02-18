@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import CourseNavbar from "@/components/course-navbar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/components/language-provider";
 
 const COMMON_TIMEZONES = [
@@ -140,8 +141,47 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">{t("common.loading")}</p>
+      <div className="min-h-screen">
+        <div className="border-b bg-background sticky top-0 z-10">
+          <div className="max-w-6xl mx-auto px-4 md:px-8 flex items-center gap-6 h-14">
+            <Skeleton className="h-5 w-40" />
+            <div className="ml-auto flex items-center gap-1">
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="p-4 md:p-8 max-w-2xl mx-auto space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-72 mt-1" />
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <div className="grid grid-cols-2 gap-4">
+                  <Skeleton className="h-10 w-full rounded-md" />
+                  <Skeleton className="h-10 w-full rounded-md" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+              <Skeleton className="h-10 w-full rounded-md" />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }

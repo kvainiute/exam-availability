@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Course {
+  id                String   @id @default(cuid())
+  name              String
+  dateRangeStart    DateTime
+  dateRangeEnd      DateTime
+  referenceTimezone String
+  createdAt         DateTime @default(now())
+
+  participants Participant[]
+}
+
+model Participant {
+  id          String    @id @default(cuid())
+  courseId     String
+  email       String
+  displayName String?
+  token       String    @unique @default(cuid())
+  role        String    @default("member")
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  course             Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  unavailableEntries UnavailableEntry[]
+
+  @@unique([courseId, email])
+}
+
+model UnavailableEntry {
+  id            String   @id @default(cuid())
+  participantId String
+  startDate     DateTime
+  endDate       DateTime
+  severity      String   @default("hard")
+  note          String?
+  createdAt     DateTime @default(now())
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+}

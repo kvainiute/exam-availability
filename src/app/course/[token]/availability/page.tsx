@@ -168,12 +168,12 @@ function DatePickerButton({
         <Button
           variant="outline"
           className={cn(
-            "w-full justify-start text-left font-normal",
+            "min-w-0 flex-1 justify-start text-left font-normal",
             !value && "text-muted-foreground"
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? format(parse(value, "yyyy-MM-dd", new Date()), "PPP", { locale: dateFnsLocale }) : placeholder}
+          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+          <span className="truncate">{value ? format(parse(value, "yyyy-MM-dd", new Date()), "PPP", { locale: dateFnsLocale }) : placeholder}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -658,9 +658,9 @@ export default function CoursePage() {
               <Separator />
 
               {/* Starts row */}
-              <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">{t("avail.starts")}<span className="text-destructive"> *</span></span>
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 py-3 min-w-0">
+                <span className="text-sm text-muted-foreground shrink-0">{t("avail.starts")}<span className="text-destructive"> *</span></span>
+                <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
                   <DatePickerButton
                     value={draft.startDate}
                     onChange={handleStartDateChange}
@@ -671,7 +671,7 @@ export default function CoursePage() {
                   {!draft.isFullDay && (
                     <Input
                       type="time"
-                      className="w-[110px]"
+                      className="w-[110px] shrink-0"
                       value={draft.startTime}
                       onChange={(e) => handleStartTimeChange(e.target.value)}
                     />
@@ -681,9 +681,9 @@ export default function CoursePage() {
               <Separator />
 
               {/* Ends row */}
-              <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-muted-foreground w-16">{t("avail.ends")}<span className="text-destructive"> *</span></span>
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 py-3 min-w-0">
+                <span className="text-sm text-muted-foreground shrink-0">{t("avail.ends")}<span className="text-destructive"> *</span></span>
+                <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
                   <DatePickerButton
                     value={draft.endDate}
                     onChange={handleEndDateChange}
@@ -694,7 +694,7 @@ export default function CoursePage() {
                   {!draft.isFullDay && (
                     <Input
                       type="time"
-                      className="w-[110px]"
+                      className="w-[110px] shrink-0"
                       value={draft.endTime}
                       onChange={(e) => handleEndTimeChange(e.target.value)}
                     />

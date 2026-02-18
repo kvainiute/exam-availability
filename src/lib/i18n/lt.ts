@@ -138,6 +138,9 @@ export const lt: Record<TranslationKey, string> = {
   "participants.entries": "{count} įrašai",
   "participants.failedLoad": "Nepavyko įkelti duomenų",
   "participants.adminOnly": "Tik administratoriai gali peržiūrėti šį puslapį",
+  "participants.remove": "Pašalinti",
+  "participants.confirmRemove": "Tikrai?",
+  "participants.removing": "Šalinama…",
 
   // Language toggle
   "lang.en": "EN",

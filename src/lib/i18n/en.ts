@@ -136,6 +136,9 @@ export const en = {
   "participants.entries": "{count} entries",
   "participants.failedLoad": "Failed to load data",
   "participants.adminOnly": "Only admins can view this page",
+  "participants.remove": "Remove",
+  "participants.confirmRemove": "Confirm?",
+  "participants.removing": "Removing…",
 
   // Language toggle
   "lang.en": "EN",

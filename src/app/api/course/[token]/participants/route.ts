@@ -47,6 +47,63 @@ export async function GET(
   }
 }
 
+const deleteParticipantSchema = z.object({
+  participantId: z.string(),
+});
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ token: string }> }
+) {
+  try {
+    const { token } = await params;
+    const admin = await getAdminParticipant(token);
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const parsed = deleteParticipantSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0].message },
+        { status: 400 }
+      );
+    }
+
+    const { participantId } = parsed.data;
+
+    // Prevent self-deletion
+    if (participantId === admin.id) {
+      return NextResponse.json(
+        { error: "Cannot remove yourself" },
+        { status: 400 }
+      );
+    }
+
+    // Verify participant belongs to this course
+    const target = await prisma.participant.findUnique({
+      where: { id: participantId },
+    });
+    if (!target || target.courseId !== admin.courseId) {
+      return NextResponse.json(
+        { error: "Participant not found" },
+        { status: 404 }
+      );
+    }
+
+    await prisma.participant.delete({ where: { id: participantId } });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Failed to delete participant:", error);
+    return NextResponse.json(
+      { error: "Failed to delete participant" },
+      { status: 500 }
+    );
+  }
+}
+
 const addParticipantsSchema = z.object({
   emails: z.array(z.string().email()).min(1, "At least one email is required"),
   locale: z.enum(["en", "lt"]).optional(),

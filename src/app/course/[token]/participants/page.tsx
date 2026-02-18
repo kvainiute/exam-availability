@@ -86,6 +86,8 @@ export default function ParticipantsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [promotingId, setPromotingId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -198,6 +200,32 @@ export default function ParticipantsPage() {
       }
     } finally {
       setPromotingId(null);
+    }
+  }
+
+  function handleRemoveClick(participantId: string) {
+    if (confirmRemoveId === participantId) {
+      removeParticipant(participantId);
+    } else {
+      setConfirmRemoveId(participantId);
+      setTimeout(() => setConfirmRemoveId((prev) => prev === participantId ? null : prev), 3000);
+    }
+  }
+
+  async function removeParticipant(participantId: string) {
+    setRemovingId(participantId);
+    try {
+      const res = await fetch(`/api/course/${token}/participants`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participantId }),
+      });
+      if (res.ok) {
+        setConfirmRemoveId(null);
+        fetchData();
+      }
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -327,17 +355,34 @@ export default function ParticipantsPage() {
                             {copied === p.token ? t("participants.copied") : t("participants.copyLink")}
                           </Button>
                           {p.role !== "admin" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={promotingId === p.id}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                promoteToAdmin(p.id);
-                              }}
-                            >
-                              {promotingId === p.id ? "…" : t("participants.makeAdmin")}
-                            </Button>
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={promotingId === p.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  promoteToAdmin(p.id);
+                                }}
+                              >
+                                {promotingId === p.id ? "…" : t("participants.makeAdmin")}
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                disabled={removingId === p.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemoveClick(p.id);
+                                }}
+                              >
+                                {removingId === p.id
+                                  ? t("participants.removing")
+                                  : confirmRemoveId === p.id
+                                    ? t("participants.confirmRemove")
+                                    : t("participants.remove")}
+                              </Button>
+                            </>
                           )}
                         </div>
 

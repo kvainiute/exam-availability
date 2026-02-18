@@ -43,6 +43,7 @@ export async function GET(
         dateRangeStart: course.dateRangeStart,
         dateRangeEnd: course.dateRangeEnd,
         referenceTimezone: course.referenceTimezone,
+        defaultLocale: course.defaultLocale,
       },
       heatmap,
       entries,

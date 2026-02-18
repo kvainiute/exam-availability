@@ -18,6 +18,7 @@ export const en = {
   "nav.heatmap": "Heatmap",
   "nav.availability": "My Availability",
   "nav.participants": "Participants",
+  "nav.settings": "Settings",
 
   // Common
   "common.loading": "Loading…",
@@ -139,6 +140,19 @@ export const en = {
   "participants.remove": "Remove",
   "participants.confirmRemove": "Confirm?",
   "participants.removing": "Removing…",
+
+  // Settings page
+  "settings.title": "Course Settings",
+  "settings.description": "Update course details. Changes apply to all participants.",
+  "settings.name": "Course Name",
+  "settings.dateRange": "Date Range",
+  "settings.timezone": "Reference Timezone",
+  "settings.locale": "Default Language",
+  "settings.save": "Save Changes",
+  "settings.saving": "Saving…",
+  "settings.saved": "Changes saved!",
+  "settings.failed": "Failed to save changes",
+  "settings.adminOnly": "Only admins can access course settings",
 
   // Language toggle
   "lang.en": "EN",

@@ -106,7 +106,6 @@ export async function DELETE(
 
 const addParticipantsSchema = z.object({
   emails: z.array(z.string().email()).min(1, "At least one email is required"),
-  locale: z.enum(["en", "lt"]).optional(),
 });
 
 export async function POST(
@@ -129,7 +128,7 @@ export async function POST(
       );
     }
 
-    const { emails, locale } = parsed.data;
+    const { emails } = parsed.data;
     const results: { email: string; status: string; token?: string }[] = [];
 
     for (const email of emails) {
@@ -151,8 +150,9 @@ export async function POST(
         },
       });
 
-      // Send invite email
-      await sendInviteEmail(email, admin.course.name, admin.courseId, participant.token, locale);
+      // Send invite email in the course's configured language
+      const emailLocale = (admin.course.defaultLocale as "en" | "lt") || "en";
+      await sendInviteEmail(email, admin.course.name, admin.courseId, participant.token, emailLocale);
 
       results.push({
         email,

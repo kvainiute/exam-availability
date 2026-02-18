@@ -20,6 +20,7 @@ export const lt: Record<TranslationKey, string> = {
   "nav.heatmap": "Suvestinė",
   "nav.availability": "Mano užimtumas",
   "nav.participants": "Dalyviai",
+  "nav.settings": "Nustatymai",
 
   // Common
   "common.loading": "Kraunama…",
@@ -141,6 +142,19 @@ export const lt: Record<TranslationKey, string> = {
   "participants.remove": "Pašalinti",
   "participants.confirmRemove": "Tikrai?",
   "participants.removing": "Šalinama…",
+
+  // Settings page
+  "settings.title": "Kurso nustatymai",
+  "settings.description": "Atnaujinkite kurso duomenis. Pakeitimai taikomi visiems dalyviams.",
+  "settings.name": "Kurso pavadinimas",
+  "settings.dateRange": "Datų intervalas",
+  "settings.timezone": "Laiko juosta",
+  "settings.locale": "Numatytoji kalba",
+  "settings.save": "Išsaugoti pakeitimus",
+  "settings.saving": "Saugoma…",
+  "settings.saved": "Pakeitimai išsaugoti!",
+  "settings.failed": "Nepavyko išsaugoti pakeitimų",
+  "settings.adminOnly": "Tik administratoriai gali pasiekti kurso nustatymus",
 
   // Language toggle
   "lang.en": "EN",

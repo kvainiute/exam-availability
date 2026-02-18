@@ -13,6 +13,7 @@ model Course {
   dateRangeStart    DateTime
   dateRangeEnd      DateTime
   referenceTimezone String
+  defaultLocale     String   @default("en")
   createdAt         DateTime @default(now())
 
   participants Participant[]

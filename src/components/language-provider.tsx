@@ -13,6 +13,7 @@ import { dictionaries } from "@/lib/i18n";
 interface LocaleContextValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  applyCourseLocale: (locale: Locale) => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
@@ -39,13 +40,20 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = newLocale;
   }, []);
 
+  const applyCourseLocale = useCallback((courseLocale: Locale) => {
+    if (!localStorage.getItem("locale")) {
+      setLocaleState(courseLocale);
+      document.documentElement.lang = courseLocale;
+    }
+  }, []);
+
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
   const t = useCallback(
     (key: TranslationKey, params?: Record<string, string | number>) => {
-      let value = dictionaries[locale][key] ?? key;
+      let value = dictionaries[locale]?.[key] ?? key;
       if (params) {
         for (const [k, v] of Object.entries(params)) {
           value = value.replace(`{${k}}`, String(v));
@@ -57,7 +65,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, t }}>
+    <LocaleContext.Provider value={{ locale, setLocale, applyCourseLocale, t }}>
       {children}
     </LocaleContext.Provider>
   );

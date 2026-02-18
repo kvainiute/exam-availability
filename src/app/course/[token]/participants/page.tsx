@@ -32,6 +32,7 @@ interface CourseInfo {
     dateRangeStart: string;
     dateRangeEnd: string;
     referenceTimezone: string;
+    defaultLocale: string;
   };
   participant: {
     id: string;
@@ -70,7 +71,7 @@ interface ParticipantResponse {
 export default function ParticipantsPage() {
   const params = useParams();
   const token = params.token as string;
-  const { t, locale } = useLocale();
+  const { t, locale, applyCourseLocale } = useLocale();
   const dateFnsLocale = getDateFnsLocale(locale);
 
   const [courseInfo, setCourseInfo] = useState<CourseInfo | null>(null);
@@ -104,6 +105,7 @@ export default function ParticipantsPage() {
 
       const courseData = await courseRes.json();
       setCourseInfo(courseData);
+      applyCourseLocale(courseData.course.defaultLocale as "en" | "lt");
 
       // Store token so the public heatmap page can link back
       localStorage.setItem(`token:${courseData.course.id}`, token);
@@ -126,7 +128,7 @@ export default function ParticipantsPage() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, applyCourseLocale]);
 
   useEffect(() => {
     fetchData();

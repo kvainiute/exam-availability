@@ -8,6 +8,7 @@ const createCourseSchema = z.object({
   dateRangeStart: z.string().refine((d) => !isNaN(Date.parse(d)), "Invalid start date"),
   dateRangeEnd: z.string().refine((d) => !isNaN(Date.parse(d)), "Invalid end date"),
   referenceTimezone: z.string().min(1, "Timezone is required"),
+  defaultLocale: z.enum(["en", "lt"]).default("en"),
 });
 
 export async function POST(request: Request) {
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { name, email, dateRangeStart, dateRangeEnd, referenceTimezone } = parsed.data;
+    const { name, email, dateRangeStart, dateRangeEnd, referenceTimezone, defaultLocale } = parsed.data;
 
     if (new Date(dateRangeStart) >= new Date(dateRangeEnd)) {
       return NextResponse.json(
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
         dateRangeStart: new Date(dateRangeStart),
         dateRangeEnd: new Date(dateRangeEnd),
         referenceTimezone,
+        defaultLocale,
         participants: {
           create: {
             email,

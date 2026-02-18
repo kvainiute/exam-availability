@@ -41,7 +41,7 @@ const COMMON_TIMEZONES = [
 
 export default function HomePage() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,6 +68,7 @@ export default function HomePage() {
           dateRangeStart: new Date(dateRangeStart).toISOString(),
           dateRangeEnd: new Date(dateRangeEnd).toISOString(),
           referenceTimezone,
+          defaultLocale: locale,
         }),
       });
 

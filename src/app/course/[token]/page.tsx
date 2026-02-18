@@ -29,6 +29,7 @@ interface HeatmapData {
     dateRangeStart: string;
     dateRangeEnd: string;
     referenceTimezone: string;
+    defaultLocale: string;
   };
   heatmap: Record<string, { total: number; hard: number; soft: number; people: number; hardPeople: number; softPeople: number; hours: { total: number; hard: number; soft: number }[] }>;
   entries: HeatmapEntry[];
@@ -47,7 +48,7 @@ export default function CourseOrHeatmapPage() {
   const searchParams = useSearchParams();
   const id = params.token as string;
   const queryToken = searchParams.get("token");
-  const { t } = useLocale();
+  const { t, applyCourseLocale } = useLocale();
 
   const [heatmapData, setHeatmapData] = useState<HeatmapData | null>(null);
   const [participantInfo, setParticipantInfo] = useState<ParticipantInfo | null>(null);
@@ -62,6 +63,7 @@ export default function CourseOrHeatmapPage() {
       if (heatmapRes.ok) {
         const data: HeatmapData = await heatmapRes.json();
         setHeatmapData(data);
+        applyCourseLocale(data.course.defaultLocale as "en" | "lt");
         setLoading(false);
         return;
       }
@@ -80,7 +82,7 @@ export default function CourseOrHeatmapPage() {
     } finally {
       setLoading(false);
     }
-  }, [id, router]);
+  }, [id, router, applyCourseLocale]);
 
   // Once we know it's a heatmap page, check if user has a stored token
   // by reading it from localStorage

@@ -18,7 +18,7 @@ export async function sendInviteEmail(
 
   try {
     await resend.emails.send({
-      from: "Exam Availability <onboarding@resend.dev>",
+      from: `${t("logo")} <notifications@vainiute.lt>`,
       to: email,
       subject: t("subject", { courseName }),
       react: InviteEmail({ courseName, link, locale }),

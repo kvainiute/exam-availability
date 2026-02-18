@@ -11,7 +11,7 @@ interface CourseNavbarProps {
   courseId: string;
   token?: string;
   isAdmin?: boolean;
-  activePage: "heatmap" | "availability" | "participants";
+  activePage: "heatmap" | "availability" | "participants" | "settings";
   email?: string;
 }
 
@@ -46,6 +46,12 @@ export default function CourseNavbar({
       label: t("nav.participants"),
       href: token ? `/course/${token}/participants` : "",
       key: "participants",
+      show: !!token && !!isAdmin,
+    },
+    {
+      label: t("nav.settings"),
+      href: token ? `/course/${token}/settings` : "",
+      key: "settings",
       show: !!token && !!isAdmin,
     },
   ];

@@ -59,6 +59,7 @@ interface CourseData {
     dateRangeStart: string;
     dateRangeEnd: string;
     referenceTimezone: string;
+    defaultLocale: string;
   };
   participant: {
     id: string;
@@ -198,7 +199,7 @@ function DatePickerButton({
 export default function CoursePage() {
   const params = useParams();
   const token = params.token as string;
-  const { t, locale } = useLocale();
+  const { t, locale, applyCourseLocale } = useLocale();
   const dateFnsLocale = getDateFnsLocale(locale);
 
   const [data, setData] = useState<CourseData | null>(null);
@@ -221,6 +222,7 @@ export default function CoursePage() {
       }
       const courseData: CourseData = await res.json();
       setData(courseData);
+      applyCourseLocale(courseData.course.defaultLocale as "en" | "lt");
 
       localStorage.setItem(`token:${courseData.course.id}`, token);
 
@@ -255,7 +257,7 @@ export default function CoursePage() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, applyCourseLocale]);
 
   useEffect(() => {
     fetchData();

@@ -168,7 +168,7 @@ function DatePickerButton({
         <Button
           variant="outline"
           className={cn(
-            "w-[140px] justify-start text-left font-normal",
+            "w-full justify-start text-left font-normal",
             !value && "text-muted-foreground"
           )}
         >
@@ -641,7 +641,7 @@ export default function CoursePage() {
           </Card>
 
           {/* --- macOS Calendar-style Dialog --- */}
-          <DialogContent className="sm:max-w-[420px] p-0">
+          <DialogContent className="sm:max-w-[480px] p-0">
             <DialogHeader className="px-6 pt-6 pb-0">
               <DialogTitle>{t("avail.dialogTitle")}</DialogTitle>
             </DialogHeader>

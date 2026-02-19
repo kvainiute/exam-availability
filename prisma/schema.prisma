@@ -33,6 +33,7 @@ model Participant {
   unavailableEntries UnavailableEntry[]
 
   @@unique([courseId, email])
+  @@index([courseId])
 }
 
 model UnavailableEntry {
@@ -45,4 +46,6 @@ model UnavailableEntry {
   createdAt     DateTime @default(now())
 
   participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@index([participantId])
 }

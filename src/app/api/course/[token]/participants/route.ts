@@ -129,37 +129,54 @@ export async function POST(
     }
 
     const { emails } = parsed.data;
-    const results: { email: string; status: string; token?: string }[] = [];
+    const emailLocale = (admin.course.defaultLocale as "en" | "lt") || "en";
 
-    for (const email of emails) {
-      // Check if already exists
-      const existing = await prisma.participant.findUnique({
-        where: { courseId_email: { courseId: admin.courseId, email } },
-      });
+    // Check which emails already exist in one query
+    const existing = await prisma.participant.findMany({
+      where: {
+        courseId: admin.courseId,
+        email: { in: emails },
+      },
+      select: { email: true },
+    });
+    const existingEmails = new Set(existing.map((p) => p.email));
 
-      if (existing) {
-        results.push({ email, status: "already_exists" });
-        continue;
-      }
+    const newEmails = emails.filter((e) => !existingEmails.has(e));
+    const results: { email: string; status: string; token?: string }[] =
+      [...existingEmails]
+        .filter((e) => emails.includes(e))
+        .map((email) => ({ email, status: "already_exists" }));
 
-      const participant = await prisma.participant.create({
-        data: {
-          courseId: admin.courseId,
-          email,
-          role: "member",
-        },
-      });
+    // Create all new participants
+    const created = await Promise.all(
+      newEmails.map((email) =>
+        prisma.participant.create({
+          data: { courseId: admin.courseId, email, role: "member" },
+        })
+      )
+    );
 
-      // Send invite email in the course's configured language
-      const emailLocale = (admin.course.defaultLocale as "en" | "lt") || "en";
-      await sendInviteEmail(email, admin.course.name, admin.courseId, participant.token, emailLocale);
+    // Send all invite emails in parallel (fire-and-forget to not block response)
+    const emailPromises = created.map((participant) =>
+      sendInviteEmail(
+        participant.email,
+        admin.course.name,
+        admin.courseId,
+        participant.token,
+        emailLocale
+      ).catch((err) => console.error(`Failed to send email to ${participant.email}:`, err))
+    );
 
+    for (const participant of created) {
       results.push({
-        email,
+        email: participant.email,
         status: "invited",
         token: participant.token,
       });
     }
+
+    // Wait for emails but don't let failures block the response
+    await Promise.allSettled(emailPromises);
 
     return NextResponse.json({ results });
   } catch (error) {

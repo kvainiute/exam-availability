@@ -9,19 +9,24 @@ export async function GET(
 ) {
   try {
     const { token } = await params;
+    const { searchParams } = new URL(request.url);
+    const includeHeatmap = searchParams.get("include") === "heatmap";
 
+    // Only fetch the heavy nested data when the caller actually needs it
     const participant = await prisma.participant.findUnique({
       where: { token },
       include: {
-        course: {
-          include: {
-            participants: {
+        course: includeHeatmap
+          ? {
               include: {
-                unavailableEntries: true,
+                participants: {
+                  include: {
+                    unavailableEntries: true,
+                  },
+                },
               },
-            },
-          },
-        },
+            }
+          : true,
         unavailableEntries: true,
       },
     });
@@ -31,10 +36,8 @@ export async function GET(
     }
 
     const course = participant.course;
-    const totalParticipants = course.participants.length;
-    const heatmap = buildHeatmap(course.participants);
 
-    return NextResponse.json({
+    const response: Record<string, unknown> = {
       course: {
         id: course.id,
         name: course.name,
@@ -57,9 +60,24 @@ export async function GET(
         severity: e.severity,
         note: e.note,
       })),
-      heatmap,
-      totalParticipants,
-    });
+    };
+
+    if (includeHeatmap && "participants" in course) {
+      const courseWithParticipants = course as typeof course & {
+        participants: {
+          id: string;
+          unavailableEntries: {
+            startDate: Date;
+            endDate: Date;
+            severity: string;
+          }[];
+        }[];
+      };
+      response.heatmap = buildHeatmap(courseWithParticipants.participants);
+      response.totalParticipants = courseWithParticipants.participants.length;
+    }
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error("Failed to get course:", error);
     return NextResponse.json(

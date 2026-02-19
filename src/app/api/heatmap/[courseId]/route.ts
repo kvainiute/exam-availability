@@ -36,19 +36,26 @@ export async function GET(
       }))
     );
 
-    return NextResponse.json({
-      course: {
-        id: course.id,
-        name: course.name,
-        dateRangeStart: course.dateRangeStart,
-        dateRangeEnd: course.dateRangeEnd,
-        referenceTimezone: course.referenceTimezone,
-        defaultLocale: course.defaultLocale,
+    return NextResponse.json(
+      {
+        course: {
+          id: course.id,
+          name: course.name,
+          dateRangeStart: course.dateRangeStart,
+          dateRangeEnd: course.dateRangeEnd,
+          referenceTimezone: course.referenceTimezone,
+          defaultLocale: course.defaultLocale,
+        },
+        heatmap,
+        entries,
+        totalParticipants: course.participants.length,
       },
-      heatmap,
-      entries,
-      totalParticipants: course.participants.length,
-    });
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      }
+    );
   } catch (error) {
     console.error("Failed to get heatmap:", error);
     return NextResponse.json(

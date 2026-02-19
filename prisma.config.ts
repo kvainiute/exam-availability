@@ -3,12 +3,16 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+// Prisma migrate doesn't support libsql:// — convert to https:// for migrations
+const tursoUrl = process.env["TURSO_DATABASE_URL"] ?? "";
+const migrateUrl = tursoUrl.replace(/^libsql:\/\//, "https://");
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["TURSO_DATABASE_URL"],
+    url: migrateUrl,
   },
 });

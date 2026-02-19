@@ -216,7 +216,7 @@ export default function CoursePage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const res = await fetch(`/api/course/${token}`);
+      const res = await fetch(`/api/course/${token}?include=heatmap`);
       if (!res.ok) {
         setError("avail.notFound");
         return;

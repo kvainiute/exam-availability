@@ -154,6 +154,21 @@ export const en = {
   "settings.failed": "Failed to save changes",
   "settings.adminOnly": "Only admins can access course settings",
 
+  // Exam dates
+  "exam.title": "Exam Dates",
+  "exam.noExams": "No exam dates set yet",
+  "exam.addExam": "Add Exam Date",
+  "exam.examTitle": "Title",
+  "exam.date": "Date",
+  "exam.time": "Time",
+  "exam.allDay": "All day",
+  "exam.delete": "Delete",
+  "exam.adding": "Adding…",
+  "exam.add": "Add",
+  "exam.failedAdd": "Failed to add exam date",
+  "exam.failedDelete": "Failed to delete exam date",
+  "exam.failedLoad": "Failed to load exam dates",
+
   // Language toggle
   "lang.en": "EN",
   "lang.lt": "LT",

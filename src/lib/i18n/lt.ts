@@ -156,6 +156,21 @@ export const lt: Record<TranslationKey, string> = {
   "settings.failed": "Nepavyko išsaugoti pakeitimų",
   "settings.adminOnly": "Tik administratoriai gali pasiekti kurso nustatymus",
 
+  // Exam dates
+  "exam.title": "Egzaminų datos",
+  "exam.noExams": "Egzaminų datų dar nėra",
+  "exam.addExam": "Pridėti egzamino datą",
+  "exam.examTitle": "Pavadinimas",
+  "exam.date": "Data",
+  "exam.time": "Laikas",
+  "exam.allDay": "Visa diena",
+  "exam.delete": "Pašalinti",
+  "exam.adding": "Pridedama…",
+  "exam.add": "Pridėti",
+  "exam.failedAdd": "Nepavyko pridėti egzamino datos",
+  "exam.failedDelete": "Nepavyko pašalinti egzamino datos",
+  "exam.failedLoad": "Nepavyko įkelti egzaminų datų",
+
   // Language toggle
   "lang.en": "EN",
   "lang.lt": "LT",

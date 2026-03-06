@@ -17,6 +17,15 @@ export async function GET(
             unavailableEntries: true,
           },
         },
+        examDates: {
+          orderBy: { startDate: "asc" },
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            endDate: true,
+          },
+        },
       },
     });
 
@@ -48,6 +57,7 @@ export async function GET(
         },
         heatmap,
         entries,
+        examDates: course.examDates,
         totalParticipants: course.participants.length,
       },
       {

@@ -36,6 +36,13 @@ export interface HeatmapEntry {
   note: string | null;
 }
 
+export interface ExamDateInfo {
+  id: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+}
+
 interface HeatmapCalendarProps {
   dateRangeStart: string;
   dateRangeEnd: string;
@@ -43,6 +50,7 @@ interface HeatmapCalendarProps {
   totalParticipants: number;
   /** Per-participant entries — needed for admin day-detail dialog */
   entries?: HeatmapEntry[];
+  examDates?: ExamDateInfo[];
   isAdmin?: boolean;
 }
 
@@ -99,6 +107,22 @@ function entryOverlapsDay(entry: HeatmapEntry, dayKey: string): boolean {
   return entryStart < dayEndMs && entryEnd > dayStartMs;
 }
 
+/** Check if an exam date overlaps a calendar day (yyyy-MM-dd). */
+function examOverlapsDay(exam: ExamDateInfo, dayKey: string): boolean {
+  const dayStartMs = Date.UTC(
+    +dayKey.slice(0, 4),
+    +dayKey.slice(5, 7) - 1,
+    +dayKey.slice(8, 10),
+    0, 0, 0, 0
+  );
+  const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
+
+  const examStart = new Date(exam.startDate).getTime();
+  const examEnd = new Date(exam.endDate).getTime();
+
+  return examStart < dayEndMs && examEnd > dayStartMs;
+}
+
 /** Format an entry's time range for display relative to a specific day. */
 function formatEntryTime(
   entry: HeatmapEntry,
@@ -145,6 +169,7 @@ export default function HeatmapCalendar({
   heatmap,
   totalParticipants,
   entries,
+  examDates,
   isAdmin,
 }: HeatmapCalendarProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -164,6 +189,7 @@ export default function HeatmapCalendar({
     return result;
   }, [dateRangeStart, dateRangeEnd]);
 
+  const todayKey = format(new Date(), "yyyy-MM-dd");
   const rangeStart = startOfDay(new Date(dateRangeStart));
   const rangeEnd = startOfDay(new Date(dateRangeEnd));
 
@@ -179,6 +205,22 @@ export default function HeatmapCalendar({
 
   const canClick = isAdmin && entries;
 
+  // Build a set of day keys that have exams for fast lookup
+  const examDayKeys = useMemo(() => {
+    if (!examDates || examDates.length === 0) return new Set<string>();
+    const keys = new Set<string>();
+    const start = startOfDay(new Date(dateRangeStart));
+    const end = startOfDay(new Date(dateRangeEnd));
+    const allDays = eachDayOfInterval({ start, end });
+    for (const day of allDays) {
+      const key = format(day, "yyyy-MM-dd");
+      if (examDates.some((exam) => examOverlapsDay(exam, key))) {
+        keys.add(key);
+      }
+    }
+    return keys;
+  }, [examDates, dateRangeStart, dateRangeEnd]);
+
   // Entries for the selected day, sorted by start time
   const dayEntries = useMemo(() => {
     if (!selectedDay || !entries) return [];
@@ -189,6 +231,12 @@ export default function HeatmapCalendar({
           new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
       );
   }, [selectedDay, entries]);
+
+  // Exam dates for the selected day
+  const dayExams = useMemo(() => {
+    if (!selectedDay || !examDates) return [];
+    return examDates.filter((exam) => examOverlapsDay(exam, selectedDay));
+  }, [selectedDay, examDates]);
 
   return (
     <>
@@ -258,9 +306,16 @@ export default function HeatmapCalendar({
                       ? buildDayGradient(d.hours, totalParticipants)
                       : EMPTY_GRADIENT;
 
+                    const hasExam = examDayKeys.has(key);
+                    const isToday = key === todayKey;
+
                     const cell = (
                       <div
-                        className={`aspect-square rounded border relative overflow-hidden ${
+                        className={`aspect-square rounded relative overflow-hidden ${
+                          hasExam ? "border-2 border-red-500" : "border"
+                        } ${
+                          isToday ? "ring-2 ring-blue-500" : ""
+                        } ${
                           canClick ? "cursor-pointer hover:ring-2 hover:ring-ring" : "cursor-default"
                         }`}
                         style={{ background: gradient }}
@@ -290,6 +345,18 @@ export default function HeatmapCalendar({
                           <p className="font-medium">
                             {format(day, "PPP", { locale: dateFnsLocale })}
                           </p>
+                          {(() => {
+                            const tooltipExams = examDates?.filter((exam) => examOverlapsDay(exam, key)) ?? [];
+                            return tooltipExams.length > 0 && (
+                              <div className="mb-1">
+                                {tooltipExams.map((exam) => (
+                                  <p key={exam.id} className="text-xs text-blue-400 font-medium">
+                                    {exam.title}
+                                  </p>
+                                ))}
+                              </div>
+                            );
+                          })()}
                           {d && d.people > 0 ? (
                             <>
                               <p>
@@ -348,6 +415,29 @@ export default function HeatmapCalendar({
             const d = heatmap[selectedDay];
             return (
               <div className="space-y-4">
+                {/* Exam dates for this day */}
+                {dayExams.length > 0 && (
+                  <div className="space-y-1">
+                    {dayExams.map((exam) => {
+                      const es = new Date(exam.startDate);
+                      const ee = new Date(exam.endDate);
+                      const isAllDay =
+                        es.getUTCHours() === 0 && es.getUTCMinutes() === 0 &&
+                        ee.getUTCHours() === 23 && ee.getUTCMinutes() === 59;
+                      const timeStr = isAllDay
+                        ? t("exam.allDay")
+                        : `${String(es.getUTCHours()).padStart(2, "0")}:${String(es.getUTCMinutes()).padStart(2, "0")} – ${String(ee.getUTCHours()).padStart(2, "0")}:${String(ee.getUTCMinutes()).padStart(2, "0")}`;
+                      return (
+                        <div key={exam.id} className="flex items-center gap-2 text-sm">
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                          <span className="font-medium">{exam.title}</span>
+                          <span className="text-muted-foreground text-xs">{timeStr}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {/* Summary */}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>

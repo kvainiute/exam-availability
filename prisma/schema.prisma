@@ -17,6 +17,7 @@ model Course {
   createdAt         DateTime @default(now())
 
   participants Participant[]
+  examDates    ExamDate[]
 }
 
 model Participant {
@@ -48,4 +49,17 @@ model UnavailableEntry {
   participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
 
   @@index([participantId])
+}
+
+model ExamDate {
+  id        String   @id @default(cuid())
+  courseId   String
+  title     String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
 }
